@@ -1,0 +1,751 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+<title>INDUSTRY: ETERNAL (3D)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Roboto+Mono:wght@400;700&display=swap');
+
+:root {
+    --bg-dark: #0b0d12;
+    --glass: rgba(255, 255, 255, 0.05);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --neon-blue: #00f3ff;
+    --neon-purple: #bc13fe;
+    --neon-gold: #ffd700;
+    --danger: #ff2a2a;
+    --success: #00ff88;
+    --depth: 20px;
+}
+
+* { box-sizing: border-box; user-select: none; }
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg-dark);
+    font-family: 'Rajdhani', sans-serif;
+    color: #fff;
+    height: 100vh;
+    perspective: 1500px; /* Для 3D эффекта */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Starfield Background */
+#starfield {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: -1;
+}
+
+/* 3D Container */
+.world-stage {
+    width: 95vw;
+    height: 90vh;
+    transform-style: preserve-3d;
+    transition: transform 0.1s ease-out;
+    display: grid;
+    grid-template-columns: 250px 1fr 300px;
+    gap: 20px;
+}
+
+/* Common UI Panels */
+.panel {
+    background: rgba(18, 20, 28, 0.7);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 
+        0 20px 50px rgba(0,0,0,0.5),
+        inset 0 0 0 1px rgba(255,255,255,0.05);
+    transform-style: preserve-3d;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.panel:hover {
+    border-color: rgba(255,255,255,0.2);
+    box-shadow: 0 0 25px rgba(0, 243, 255, 0.1);
+}
+
+/* Sidebar (Left) */
+.sidebar {
+    transform: translateZ(20px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.nav-btn {
+    background: linear-gradient(90deg, rgba(255,255,255,0.05), transparent);
+    border: none;
+    color: var(--neon-blue);
+    padding: 15px;
+    text-align: left;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: 0.2s;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+}
+
+.nav-btn::before {
+    content: ''; position: absolute; top:0; left:0; width:100%; height:100%;
+    background: var(--neon-blue);
+    opacity: 0;
+    transform: translateX(-100%);
+    transition: 0.3s;
+    z-index: -1;
+}
+
+.nav-btn:hover::before { transform: translateX(0); opacity: 0.1; }
+.nav-btn.active { border-left-color: var(--neon-blue); background: rgba(0, 243, 255, 0.1); text-shadow: 0 0 10px var(--neon-blue); }
+
+/* Main Content (Center) */
+.viewport {
+    transform: translateZ(0px);
+    position: relative;
+    overflow: hidden;
+}
+
+.tab-content {
+    display: none;
+    height: 100%;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+.tab-content.active { display: block; animation: fadeIn 0.5s; }
+
+/* Stats Panel (Right) */
+.stats-panel {
+    transform: translateZ(30px);
+    font-family: 'Roboto Mono', monospace;
+    font-size: 12px;
+}
+
+/* 3D Interactive Elements */
+.resource-card {
+    background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%);
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transform: translateZ(10px);
+    transition: transform 0.2s;
+}
+.resource-card:hover { transform: translateZ(20px) scale(1.02); background: rgba(255,255,255,0.08); }
+
+.res-value { font-size: 18px; font-weight: 700; color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.3); }
+.res-name { color: #888; font-size: 12px; text-transform: uppercase; }
+
+/* Buttons */
+.btn-3d {
+    background: var(--neon-blue);
+    color: #000;
+    font-weight: 800;
+    border: none;
+    padding: 15px;
+    border-radius: 8px;
+    font-family: 'Rajdhani';
+    text-transform: uppercase;
+    font-size: 16px;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 
+        0 5px 0 #008c9e,
+        0 15px 20px rgba(0,0,0,0.4);
+    transition: all 0.1s;
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.btn-3d:active {
+    transform: translateY(5px);
+    box-shadow: 
+        0 0 0 #008c9e,
+        0 5px 10px rgba(0,0,0,0.4);
+}
+.btn-3d.secondary { background: #2a2a2a; color: #fff; box-shadow: 0 5px 0 #111; }
+.btn-3d.secondary:active { box-shadow: 0 0 0 #111; }
+.btn-3d:disabled { opacity: 0.5; filter: grayscale(1); cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* Grid for Upgrades */
+.grid-system {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 15px;
+    padding-bottom: 50px;
+}
+
+.upgrade-card {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--glass-border);
+    padding: 15px;
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+}
+.upgrade-card::after {
+    content:''; position:absolute; bottom:0; left:0; width:100%; height:2px;
+    background: var(--neon-blue);
+    box-shadow: 0 0 10px var(--neon-blue);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 3px; }
+
+/* Keyframes */
+@keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0, 243, 255, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(0, 243, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 243, 255, 0); } }
+
+/* Planet Visuals */
+.planet-visual {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #4facfe, #00f2fe);
+    box-shadow: inset -10px -10px 20px rgba(0,0,0,0.5), 0 0 20px rgba(79, 172, 254, 0.4);
+    margin: 0 auto 10px auto;
+}
+
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<div class="world-stage" id="stage">
+    
+    <div class="panel sidebar">
+        <h2 style="margin:0; text-align:center; color:var(--neon-blue); text-shadow:0 0 15px var(--neon-blue)">ETERNAL <span style="font-size:12px; color:#fff">v5.0</span></h2>
+        <div style="height:1px; background:rgba(255,255,255,0.1); margin:10px 0;"></div>
+        
+        <button class="nav-btn active" onclick="Game.ui.tab('production')">🏭 Производство</button>
+        <button class="nav-btn" onclick="Game.ui.tab('upgrades')">⚡ Технологии</button>
+        <button class="nav-btn" onclick="Game.ui.tab('space')">🚀 Космос</button>
+        <button class="nav-btn" onclick="Game.ui.tab('prestige')">🌌 Сингулярность</button>
+        <button class="nav-btn" onclick="Game.ui.tab('settings')">⚙️ Система</button>
+
+        <div style="margin-top:auto; font-size:10px; color:#666; text-align:center">
+            MOUSE PARALLAX ACTIVE
+        </div>
+    </div>
+
+    <div class="panel viewport">
+        
+        <div id="production" class="tab-content active">
+            <h3 style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">Центр управления</h3>
+            
+            <div class="grid-system" style="grid-template-columns: 1fr 1fr;">
+                <div>
+                    <button id="btn-click" class="btn-3d" onclick="Game.logic.click()">Сгенерировать энергию</button>
+                    <div style="text-align:center; margin-top:10px; font-size:12px; color:#888">
+                        Клик: +<span id="val-click-power">1</span>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn-3d secondary" onclick="Game.logic.buyGenerator()">Купить генератор</button>
+                    <div style="text-align:center; margin-top:10px; font-size:12px; color:#888">
+                        Стоимость: <span id="val-gen-cost">10</span> | Ур: <span id="val-gen-lvl">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <h3 style="margin-top:30px">Автоматические комплексы</h3>
+            <div id="buildings-list" class="grid-system">
+                </div>
+        </div>
+
+        <div id="upgrades" class="tab-content">
+            <h3>Дерево Исследований (Процедурное)</h3>
+            <div id="tech-tree" class="grid-system"></div>
+        </div>
+
+        <div id="space" class="tab-content">
+            <h3>Карта Галактики</h3>
+            <div style="background:black; border-radius:8px; height:200px; margin-bottom:20px; position:relative; overflow:hidden;" id="galaxy-map-vis">
+                <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); color:#fff; text-shadow:0 0 10px #fff;">СИСТЕМА СКАНИРУЕТСЯ...</div>
+            </div>
+            
+            <h3>Доступные для колонизации планеты</h3>
+            <div id="planet-list" class="grid-system">
+                </div>
+        </div>
+
+        <div id="prestige" class="tab-content">
+            <div style="text-align:center; padding-top:50px;">
+                <div style="font-size:60px; filter:drop-shadow(0 0 20px var(--neon-purple))">🌀</div>
+                <h2 style="color:var(--neon-purple)">Сброс Вселенной</h2>
+                <p>Пожертвуйте всем прогрессом ради Темной Материи.</p>
+                <div class="resource-card" style="border-color:var(--neon-purple)">
+                    <span class="res-name">Темная Материя</span>
+                    <span class="res-value" style="color:var(--neon-purple)" id="val-dm">0</span>
+                </div>
+                <button class="btn-3d" style="background:var(--neon-purple); color:#fff;" onclick="Game.logic.prestige()">Сжать вселенную (Требуется 1M энергии)</button>
+            </div>
+        </div>
+
+        <div id="settings" class="tab-content">
+            <h3>Настройки ядра</h3>
+            <button class="btn-3d secondary" onclick="Game.saveSystem.save()">Сохранить</button>
+            <button class="btn-3d secondary" onclick="Game.saveSystem.reset()">Стереть данные</button>
+            <div style="margin-top:20px; font-size:12px; color:#666;">
+                Engine v5.0 | WebGL Simulated via CSS3D
+            </div>
+        </div>
+
+    </div>
+
+    <div class="panel stats-panel">
+        <h3 style="color:var(--neon-gold)">Ресурсы</h3>
+        
+        <div class="resource-card">
+            <div>
+                <div class="res-name">Энергия</div>
+                <div class="res-value" style="color:var(--neon-blue)" id="res-energy">0</div>
+            </div>
+            <div style="font-size:10px; color:#888" id="ps-energy">+0/s</div>
+        </div>
+
+        <div class="resource-card">
+            <div>
+                <div class="res-name">Минералы</div>
+                <div class="res-value" style="color:#ff9f43" id="res-minerals">0</div>
+            </div>
+            <div style="font-size:10px; color:#888" id="ps-minerals">+0/s</div>
+        </div>
+
+        <div class="resource-card">
+            <div>
+                <div class="res-name">Знания</div>
+                <div class="res-value" style="color:#00ff88" id="res-knowledge">0</div>
+            </div>
+            <div style="font-size:10px; color:#888" id="ps-knowledge">+0/s</div>
+        </div>
+
+        <div style="margin-top:auto">
+            <h4 style="margin-bottom:10px">Лог событий</h4>
+            <div id="game-log" style="height:150px; overflow:hidden; font-size:10px; color:#aaa; font-family:'Roboto Mono'; opacity:0.7">
+                > Система запущена...
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/**
+ * INDUSTRY: ETERNAL - CORE ENGINE
+ * Uses procedural generation to simulate infinite content.
+ */
+
+// --- UTILS ---
+const $ = id => document.getElementById(id);
+const fmt = n => {
+    if(n < 1000) return Math.floor(n);
+    const s = ['', 'k', 'M', 'B', 'T', 'Qd', 'Qn', 'Sx', 'Sp', 'Oc'];
+    const i = Math.floor(Math.log10(n) / 3);
+    return (n / Math.pow(1000, i)).toFixed(2) + (s[i] || '??');
+};
+
+// --- DATA GENERATORS ---
+const Gen = {
+    names: ['Fusion', 'Quantum', 'Plasma', 'Void', 'Stellar', 'Galactic', 'Neural', 'Omega', 'Chrono', 'Aether'],
+    nouns: ['Core', 'Reactor', 'Miner', 'Synth', 'Link', 'Gate', 'Engine', 'Matrix', 'Prism'],
+    
+    getBuildingName(tier) {
+        const p1 = this.names[Math.min(Math.floor(tier/2), this.names.length-1)];
+        const p2 = this.nouns[tier % this.nouns.length];
+        return `${p1} ${p2} Mk.${tier+1}`;
+    },
+    
+    getPlanetName() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        return `Kepler-${Math.floor(Math.random()*900)+100}${chars[Math.floor(Math.random()*chars.length)]}`;
+    }
+};
+
+// --- GAME STATE ---
+const Game = {
+    state: {
+        energy: 0,
+        minerals: 0,
+        knowledge: 0,
+        darkMatter: 0,
+        clickCount: 0,
+        
+        buildings: [], // Array of levels
+        upgrades: [], // Array of bought IDs
+        planets: [], // Array of colonized planets
+        
+        startTime: Date.now()
+    },
+    
+    config: {
+        buildingBaseCost: 15,
+        buildingCostMult: 1.15,
+        techCount: 50 // We will generate 50 techs procedurally
+    },
+
+    // --- LOGIC ---
+    logic: {
+        click() {
+            const power = 1 + (Game.state.buildings[0] || 0) + (Game.state.darkMatter * 0.5);
+            Game.state.energy += power;
+            Game.state.clickCount++;
+            Game.ui.createFloatText(`+${fmt(power)}`, 'btn-click');
+        },
+
+        buyGenerator() {
+            // First building is special (manual click booster)
+            const lvl = Game.state.buildings[0] || 0;
+            const cost = Math.floor(10 * Math.pow(1.5, lvl));
+            if(Game.state.energy >= cost) {
+                Game.state.energy -= cost;
+                Game.state.buildings[0] = lvl + 1;
+                Game.ui.log(`Улучшен генератор кликов до Ур.${lvl+1}`);
+                Game.ui.render();
+            }
+        },
+
+        buyBuilding(id) {
+            const lvl = Game.state.buildings[id] || 0;
+            // Procedural cost: Base * 10^id * 1.15^lvl
+            const base = 50 * Math.pow(5, id-1);
+            const cost = Math.floor(base * Math.pow(1.15, lvl));
+            
+            if(Game.state.energy >= cost) {
+                Game.state.energy -= cost;
+                Game.state.buildings[id] = lvl + 1;
+                Game.ui.log(`Построено: ${Gen.getBuildingName(id-1)}`);
+                Game.ui.render();
+            }
+        },
+
+        buyTech(id) {
+            if(Game.state.upgrades.includes(id)) return;
+            const cost = Math.floor(100 * Math.pow(2.5, id));
+            if(Game.state.knowledge >= cost) {
+                Game.state.knowledge -= cost;
+                Game.state.upgrades.push(id);
+                Game.ui.log(`Изучена технология #${id+1}`);
+                Game.ui.render();
+            }
+        },
+        
+        colonize(planetIdx, cost) {
+            if(Game.state.planets.includes(planetIdx)) return;
+            if(Game.state.energy >= cost) {
+                Game.state.energy -= cost;
+                Game.state.planets.push(planetIdx);
+                // Colonizing gives huge passive boost
+                Game.state.darkMatter += 1; 
+                Game.ui.log(`Планета захвачена! +1 Темной Материи`);
+                Game.ui.render();
+            }
+        },
+
+        prestige() {
+            if(Game.state.energy < 1000000) return;
+            if(!confirm('Сбросить прогресс ради Темной Материи?')) return;
+            
+            const earned = Math.floor(Math.sqrt(Game.state.energy / 1000000));
+            Game.state.darkMatter += earned;
+            
+            // Reset basics
+            Game.state.energy = 0;
+            Game.state.minerals = 0;
+            Game.state.knowledge = 0;
+            Game.state.buildings = [];
+            Game.state.upgrades = [];
+            Game.state.planets = [];
+            
+            Game.ui.log(`СИНГУЛЯРНОСТЬ. Получено ${earned} ТМ.`);
+            Game.saveSystem.save();
+            Game.ui.render();
+        },
+
+        tick() {
+            // Calculate Income
+            let energyPs = 0;
+            let mineralsPs = 0;
+            let knowledgePs = 0;
+
+            // Auto-buildings (Index 1+)
+            for(let i=1; i<20; i++) {
+                const lvl = Game.state.buildings[i] || 0;
+                if(lvl > 0) {
+                    const power = Math.pow(3, i-1) * lvl;
+                    energyPs += power;
+                    if(i % 2 === 0) mineralsPs += power * 0.5;
+                    if(i % 3 === 0) knowledgePs += power * 0.1;
+                }
+            }
+            
+            // Multipliers
+            const dmMult = 1 + (Game.state.darkMatter * 0.1);
+            energyPs *= dmMult;
+            mineralsPs *= dmMult;
+            knowledgePs *= dmMult;
+
+            // Apply
+            Game.state.energy += energyPs / 10;
+            Game.state.minerals += mineralsPs / 10;
+            Game.state.knowledge += knowledgePs / 10;
+
+            // UI Updates (Fast)
+            $('res-energy').innerText = fmt(Game.state.energy);
+            $('res-minerals').innerText = fmt(Game.state.minerals);
+            $('res-knowledge').innerText = fmt(Game.state.knowledge);
+            
+            $('ps-energy').innerText = `+${fmt(energyPs)}/s`;
+            $('ps-minerals').innerText = `+${fmt(mineralsPs)}/s`;
+            $('ps-knowledge').innerText = `+${fmt(knowledgePs)}/s`;
+        }
+    },
+
+    // --- UI MANAGER ---
+    ui: {
+        init() {
+            // Generate content
+            this.genBuildings();
+            this.genTechs();
+            this.genPlanets();
+            this.setup3D();
+            this.render();
+        },
+
+        genBuildings() {
+            const list = $('buildings-list');
+            list.innerHTML = '';
+            for(let i=1; i<=10; i++) {
+                const div = document.createElement('div');
+                div.className = 'upgrade-card';
+                div.id = `build-card-${i}`;
+                div.innerHTML = `
+                    <div style="font-weight:700; color:var(--neon-blue)">${Gen.getBuildingName(i-1)}</div>
+                    <div style="font-size:11px; margin:5px 0;">Автоматическое производство энергии и ресурсов.</div>
+                    <div id="build-info-${i}" style="font-size:12px; color:#aaa;">Lvl: 0</div>
+                    <button class="btn-3d btn-small" style="margin-top:10px; font-size:12px; padding:8px" onclick="Game.logic.buyBuilding(${i})">Построить (<span id="build-cost-${i}">0</span>)</button>
+                `;
+                list.appendChild(div);
+            }
+        },
+
+        genTechs() {
+            const list = $('tech-tree');
+            for(let i=0; i<15; i++) {
+                const div = document.createElement('div');
+                div.className = 'upgrade-card';
+                div.style.borderColor = 'var(--success)';
+                div.innerHTML = `
+                    <div style="font-weight:700; color:var(--success)">Tech Protocol #${i+1}</div>
+                    <div style="font-size:11px; margin:5px 0;">Увеличивает эффективность всех систем на 10%</div>
+                    <button id="btn-tech-${i}" class="btn-3d secondary" style="margin-top:5px; font-size:12px; padding:5px" onclick="Game.logic.buyTech(${i})">Изучить (${fmt(100*Math.pow(2.5, i))} Kn)</button>
+                `;
+                list.appendChild(div);
+            }
+        },
+        
+        genPlanets() {
+            const list = $('planet-list');
+            for(let i=0; i<6; i++) {
+                const cost = 10000 * Math.pow(10, i);
+                const div = document.createElement('div');
+                div.className = 'upgrade-card';
+                div.style.textAlign = 'center';
+                div.innerHTML = `
+                    <div class="planet-visual" style="filter:hue-rotate(${i*40}deg)"></div>
+                    <div style="font-weight:700;">${Gen.getPlanetName()}</div>
+                    <div style="font-size:11px; color:#888; margin-bottom:5px">Класс: ${['M', 'K', 'G', 'F', 'A', 'B'][i]}</div>
+                    <button id="btn-planet-${i}" class="btn-3d" style="font-size:12px; padding:8px" onclick="Game.logic.colonize(${i}, ${cost})">Захват (${fmt(cost)} En)</button>
+                `;
+                list.appendChild(div);
+            }
+        },
+
+        render() {
+            // Update Clicker
+            const lvl0 = Game.state.buildings[0] || 0;
+            const cost0 = Math.floor(10 * Math.pow(1.5, lvl0));
+            $('val-gen-cost').innerText = fmt(cost0);
+            $('val-gen-lvl').innerText = lvl0;
+            $('val-click-power').innerText = fmt(1 + lvl0 + (Game.state.darkMatter*0.5));
+            $('val-dm').innerText = fmt(Game.state.darkMatter);
+
+            // Update Buildings
+            for(let i=1; i<=10; i++) {
+                const lvl = Game.state.buildings[i] || 0;
+                const base = 50 * Math.pow(5, i-1);
+                const cost = Math.floor(base * Math.pow(1.15, lvl));
+                
+                $(`build-info-${i}`).innerText = `Ур: ${lvl}`;
+                $(`build-cost-${i}`).innerText = fmt(cost);
+            }
+            
+            // Update Techs
+            for(let i=0; i<15; i++) {
+                const btn = $(`btn-tech-${i}`);
+                if(Game.state.upgrades.includes(i)) {
+                    btn.innerText = "ИЗУЧЕНО";
+                    btn.disabled = true;
+                    btn.style.background = "var(--success)";
+                    btn.style.color = "#000";
+                }
+            }
+            
+            // Update Planets
+            for(let i=0; i<6; i++) {
+                const btn = $(`btn-planet-${i}`);
+                if(Game.state.planets.includes(i)) {
+                    btn.innerText = "КОЛОНИЯ";
+                    btn.disabled = true;
+                    btn.style.filter = "grayscale(1)";
+                }
+            }
+        },
+
+        tab(id) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            $(id).classList.add('active');
+            event.target.classList.add('active');
+        },
+
+        log(msg) {
+            const l = $('game-log');
+            l.innerHTML = `<div>> ${msg}</div>` + l.innerHTML;
+        },
+        
+        createFloatText(text, targetId) {
+            const target = $(targetId);
+            const rect = target.getBoundingClientRect();
+            const el = document.createElement('div');
+            el.innerText = text;
+            el.style.position = 'absolute';
+            el.style.left = (rect.left + rect.width/2) + 'px';
+            el.style.top = rect.top + 'px';
+            el.style.color = 'var(--neon-blue)';
+            el.style.fontWeight = 'bold';
+            el.style.pointerEvents = 'none';
+            el.style.animation = 'floatUp 1s forwards';
+            el.style.zIndex = 9999;
+            document.body.appendChild(el);
+            
+            // Simple animation
+            let pos = 0;
+            let op = 1;
+            const anim = setInterval(()=>{
+                pos += 2;
+                op -= 0.02;
+                el.style.transform = `translateY(-${pos}px)`;
+                el.style.opacity = op;
+                if(op <= 0) { clearInterval(anim); el.remove(); }
+            }, 16);
+        },
+
+        setup3D() {
+            // Parallax Effect
+            document.addEventListener('mousemove', (e) => {
+                const x = (window.innerWidth / 2 - e.pageX) / 50;
+                const y = (window.innerHeight / 2 - e.pageY) / 50;
+                $('stage').style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
+            });
+        }
+    },
+
+    // --- SAVE SYSTEM ---
+    saveSystem: {
+        save() {
+            localStorage.setItem('IndustryEternal_v5', JSON.stringify(Game.state));
+            Game.ui.log('Игра сохранена.');
+        },
+        load() {
+            const s = localStorage.getItem('IndustryEternal_v5');
+            if(s) {
+                const d = JSON.parse(s);
+                // Merge loaded state with default to prevent errors on updates
+                Game.state = { ...Game.state, ...d };
+                // Ensure arrays
+                if(!Game.state.buildings) Game.state.buildings = [];
+                Game.ui.log('Сохранение загружено.');
+            }
+        },
+        reset() {
+            if(confirm('Точно удалить все данные?')) {
+                localStorage.removeItem('IndustryEternal_v5');
+                location.reload();
+            }
+        }
+    },
+    
+    // --- STAR BACKGROUND ---
+    bg: {
+        init() {
+            const cvs = $('starfield');
+            const ctx = cvs.getContext('2d');
+            let width = cvs.width = window.innerWidth;
+            let height = cvs.height = window.innerHeight;
+            
+            const stars = [];
+            for(let i=0; i<400; i++) {
+                stars.push({
+                    x: Math.random()*width,
+                    y: Math.random()*height,
+                    z: Math.random()*2 + 0.5
+                });
+            }
+            
+            function loop() {
+                ctx.fillStyle = '#0b0d12';
+                ctx.fillRect(0,0,width,height);
+                ctx.fillStyle = '#fff';
+                
+                stars.forEach(s => {
+                    s.y += s.z * 0.5;
+                    if(s.y > height) { s.y = 0; s.x = Math.random()*width; }
+                    const size = s.z;
+                    ctx.globalAlpha = Math.random()*0.5 + 0.3;
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, size, 0, Math.PI*2);
+                    ctx.fill();
+                });
+                requestAnimationFrame(loop);
+            }
+            loop();
+            
+            window.onresize = () => {
+                width = cvs.width = window.innerWidth;
+                height = cvs.height = window.innerHeight;
+            };
+        }
+    }
+};
+
+// --- START ---
+window.onload = () => {
+    Game.bg.init();
+    Game.saveSystem.load();
+    Game.ui.init();
+    setInterval(Game.logic.tick, 100); // 10 ticks per second
+    setInterval(Game.saveSystem.save, 30000); // Auto save
+};
+
+</script>
+</body>
+</html>
